@@ -580,7 +580,26 @@
     } catch (error) {
       const code = error && error.code;
       if (code === "forbidden" || code === "server_not_configured") {
-        setStatus(status, "ثبت پیشنهاد حالا ممکن نشد؛ کمی بعد دوباره تلاش کنید.", "error");
+        // The visitor's own token was refused, so the Worker hands back the
+        // prefilled form and the proposal is finished there instead.
+        try {
+          const form = await auth.proposalForm(payload);
+          const url = form && form.url;
+          if (!url) throw new Error("form_unavailable");
+          setStatus(status, "");
+          const formLink = h("a", {
+            class: "inline-link",
+            href: url,
+            target: "_blank",
+            rel: "noopener",
+            text: "فرم پیشنهاد",
+          });
+          status.append("ثبت مستقیم ممکن نشد؛ ", formLink);
+          status.append(" باز شد و متن پیشنهاد در آن آماده است — همان‌جا ثبتش کن.");
+          window.open(url, "_blank", "noopener");
+        } catch (fallback) {
+          setStatus(status, "ثبت پیشنهاد حالا ممکن نشد؛ کمی بعد دوباره تلاش کنید.", "error");
+        }
       } else {
         setStatus(status, auth.messageFor(error), "error");
       }

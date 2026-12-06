@@ -24,7 +24,7 @@ App مورد استفاده: **GoldenRial Connect** — App ID `6032373`، Clien
 3. **Repository permissions → Issues: Read and write** و **Metadata: Read-only**.
 4. **Expire user authorization tokens** را روشن کنید تا Refresh Token صادر شود (توکن دسترسی ۸ ساعت، Refresh Token ۶ ماه و با هر استفاده چرخشی).
 5. **Device Flow** را خاموش بگذارید (طبق طراحی، از Device Flow استفاده نمی‌کنیم).
-6. برای ثبت پیشنهاد **داخل خود صفحه** یک Secret اختیاری با نام `TAKEY_BOT_TOKEN` (توکن مالک با دسترسی Issues) در Actions مخزن بگذارید؛ بدون آن، دکمهٔ ثبت پیشنهاد همان فرم Issue پیش‌پر را در GitHub باز می‌کند.
+6. **نصب اپ روی مخزن** (یک‌بار، فقط توسط مالک): GitHub Apps → GoldenRial Connect → **Install App** → نصب روی `TaaKeey/TaaKeey.github.io`. بعد از این نصب، توکن خودِ هر کاربر واردشده Issue و دیدگاه می‌سازد و هیچ توکن دیگری لازم نیست. `TAKEY_BOT_TOKEN` فقط برای دیدگاهِ بدون ورود (مهمان) و پشتیبان است.
 
 ## استقرار
 
@@ -49,7 +49,7 @@ npx wrangler secret put GITHUB_CLIENT_SECRET
 | GET | `/config` | Client ID، App ID، مخزن، Callback و عنوان Issue |
 | POST | `/oauth/exchange` | تبدیل `code` + `code_verifier` (PKCE) به توکن‌ها |
 | POST | `/oauth/refresh` | تمدید توکن با Refresh Token چرخشی |
-| GET | `/api/me` | کاربر واردشده + اینکه App روی مخزن نصب است یا نه |
+| GET | `/api/me` | کاربر واردشده؛ هر حساب معتبر می‌تواند دیدگاه، پاسخ و پیشنهاد ثبت کند |
 | GET | `/api/star` | وضعیت ستارهٔ همین کاربر |
 | PUT | `/api/star` | ستاره‌دادن واقعی |
 | DELETE | `/api/star` | برداشتن ستاره |
@@ -67,17 +67,16 @@ npx wrangler secret put GITHUB_CLIENT_SECRET
 | POST | `/api/roadmap/thread` | ساخت یا یافتن بحث یک مورد (نیازمند ورود؛ Issue با توکن خود کاربر) |
 | POST | `/api/roadmap/{number}/state` | تأیید، رد، پیاده‌شده یا بازگشایی یک مورد — فقط مالک |
 
-## ورود یک‌مرحله‌ای بدون نصب (پیشنهادی)
+## ثبت پیشنهاد و دیدگاه با حساب خود کاربر (بدون توکن سایت)
 
-اپ GitHub («Ta Key Connect») برای ساخت Issue باید روی مخزن نصب شود و هیچ مشارکت‌کنندهٔ عادی نمی‌تواند آن را روی مخزن نصب کند. راه درست، یک **OAuth App کلاسیک** است که GitHub همهٔ دسترسی‌های لازم (`public_repo`) را یک‌بار در همان صفحهٔ ورود می‌گیرد و دیگر نصب لازم نیست:
+نوشتن در مخزن همیشه با **توکن خودِ کاربر واردشده** انجام می‌شود تا GitHub آن را به نام همان حساب ثبت کند؛ به همین دلیل یک **GitHub App** داریم و فقط یک نصب یک‌باره لازم است:
 
-1. GitHub → Settings → Developer settings → **OAuth Apps → New OAuth App**.
-2. Homepage URL: `https://taakeey.github.io` و Authorization callback URL: `https://taakeey.github.io/auth/callback.html`
-3. Client ID و Client Secret را در Settings → Secrets and variables → Actions مخزن با نام‌های `OAUTH_CLIENT_ID` و `OAUTH_CLIENT_SECRET` بگذارید.
-4. workflow «Deploy takey-auth Worker» را اجرا کنید؛ Worker خودکار به حالت `oauth_app` می‌رود، `/config` مقدار `auth_mode` را `oauth_app` و `proposal_submit` را `in_page` برمی‌گرداند.
-5. کاربران فقط یک بار خارج و دوباره وارد می‌شوند؛ ستاره، دیدگاه و پیشنهاد با همان دسترسی انجام می‌شود.
+1. در صفحهٔ اپ (Settings → Developer settings → GitHub Apps → GoldenRial Connect) بخش **Repository permissions → Issues: Read and write** روشن باشد.
+2. مالک مخزن یک‌بار اپ را روی `TaaKeey/TaaKeey.github.io` نصب می‌کند (**Install App**). GitHub App دسترسی (`scope`) ندارد؛ دسترسی‌ها از تنظیمات خود اپ می‌آید و این نصب فقط یک‌بار لازم است، نه برای هر کاربر.
+3. از آن پس هر کاربری که با GitHub وارد شود با توکن خودش پیشنهاد (Issue)، دیدگاه و پاسخ می‌سازد. `/config` مقدار `proposal_submit` را همیشه `in_page` برمی‌گرداند و `/api/me` برای هر توکن معتبر `can_comment: true` می‌دهد؛ کاربر به صفحهٔ GitHub فرستاده نمی‌شود.
+4. `TAKEY_BOT_TOKEN` فقط برای دیدگاه/پاسخ **بدون ورود** (مهمان) و به‌عنوان پشتیبان است، نه برای ساخت پیشنهاد به نام سایت.
 
-پیشنهاد و بحث رودمپ همیشه با **توکن خود کاربر واردشده** ساخته می‌شوند تا GitHub آن را به نام همان حساب ثبت کند؛ `TAKEY_BOT_TOKEN` فقط برای دیدگاه/پاسخ مهمان و به‌عنوان پشتیبان است، نه برای ساخت پیشنهاد به نام سایت. اگر نوشتن با توکن کاربر ممکن نباشد (مثلاً توکن دسترسی نوشتن ندارد)، صفحه فرم Issue پیش‌پر را در GitHub باز می‌کند و کاربر «Submit new issue» را می‌زند؛ این مسیر نصب نمی‌خواهد.
+اگر نوشتن با توکن کاربر باز هم رد شود (مثلاً اپ نصب نشده باشد یا توکن دسترسی نوشتن نداشته باشد)، صفحه همان فرم Issue پیش‌پر را باز می‌کند تا کاربر «Submit new issue» را بزند.
 
 ## رودمپ و چک‌لیست
 
