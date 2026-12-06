@@ -539,7 +539,23 @@
     try {
       const info = await auth.siteConfig().catch(() => null);
       if (!info || info.proposal_submit !== "in_page") {
-        setStatus(status, "ثبت پیشنهاد در سایت هنوز فعال نشده است؛ کمی بعد دوباره تلاش کنید.", "error");
+        // In-page writing is not switched on yet, so the Worker hands back the
+        // prefilled proposal form and the visitor finishes it there.
+        setStatus(status, "در حال آماده‌کردن فرم پیشنهاد…");
+        const form = await auth.proposalForm(payload);
+        const url = form && form.url;
+        if (!url) throw new Error("form_unavailable");
+        setStatus(status, "");
+        const formLink = h("a", {
+          class: "inline-link",
+          href: url,
+          target: "_blank",
+          rel: "noopener",
+          text: "فرم پیشنهاد",
+        });
+        status.append("ثبت مستقیم در سایت هنوز روشن نشده است؛ ", formLink);
+        status.append(" باز شد و متن پیشنهاد در آن آماده است — همان‌جا ثبتش کن.");
+        window.open(url, "_blank", "noopener");
         return;
       }
       setStatus(status, "در حال ثبت پیشنهاد…");
