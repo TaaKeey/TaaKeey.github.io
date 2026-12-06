@@ -154,6 +154,14 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
 .reply-status{font-size:11px;color:var(--muted)}
 .reply-item{border-top:1px solid #2b2f27;margin-top:8px;padding-top:8px;font-size:12px;color:#dcded4;overflow-wrap:anywhere}
 .reply-item b{color:var(--gold)}
+.comment-edited{font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.comment-manage{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.comment-mini{background:none;border:0;padding:0;color:#9aa092;font:inherit;font-size:11px;cursor:pointer}
+.comment-mini:hover{color:var(--acid)}
+.comment-mini.danger:hover{color:#e58c74}
+.comment-editor{display:grid;gap:8px;margin-top:8px;min-width:0}
+.comment-editor textarea{width:100%;min-height:76px;resize:vertical;border:1px solid #454a3d;border-radius:10px;padding:10px;background:#11140f;color:var(--text);font:inherit;font-size:13px;line-height:1.8}
+.comment-editor textarea:focus{outline:none;border-color:var(--acid);box-shadow:0 0 0 2px #dfff5520}
 .replies{display:grid;gap:6px;margin-top:8px}
 
 </style>
@@ -300,14 +308,140 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
     list.appendChild(item);
   }
 
-  function replyRow(reply) {
+  // A written comment can be changed or removed by its author for a short
+  // while; the Worker appends this marker so every reader sees it was edited.
+  const EDIT_MARK = "‹ویرایش‌شده›";
+  const EDIT_WINDOW_MS = 15 * 60 * 1000;
+
+  function splitEdited(value) {
+    const raw = String(value || "");
+    return { text: raw.split(EDIT_MARK).join("").trim(), edited: raw.includes(EDIT_MARK) };
+  }
+
+  function isMine(createdAt, login) {
+    if (!session || !session.user || !login) return false;
+    if (String(session.user.login).toLowerCase() !== String(login).toLowerCase()) return false;
+    const time = new Date(createdAt).getTime();
+    return Number.isFinite(time) && Date.now() - time <= EDIT_WINDOW_MS;
+  }
+
+  function editedBadge() {
+    const span = document.createElement("span");
+    span.className = "comment-edited";
+    span.textContent = "ویرایش‌شده";
+    return span;
+  }
+
+  function manageRow(onEdit, onDelete) {
+    const row = document.createElement("div");
+    row.className = "comment-manage";
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "comment-mini";
+    edit.textContent = "ویرایش";
+    edit.addEventListener("click", onEdit);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "comment-mini danger";
+    remove.textContent = "حذف";
+    let armed = false;
+    remove.addEventListener("click", async () => {
+      if (!armed) {
+        armed = true;
+        remove.textContent = "مطمئنی؟ حذف کن";
+        return;
+      }
+      armed = false;
+      remove.disabled = true;
+      remove.textContent = "در حال حذف…";
+      try {
+        await onDelete();
+      } catch (error) {
+        remove.disabled = false;
+        remove.textContent = "حذف";
+        setStatus(auth.messageFor(error), true);
+      }
+    });
+    row.append(edit, remove);
+    return row;
+  }
+
+  function startEditing(anchor, value, onSave) {
+    const parent = anchor.parentNode;
+    if (!parent || parent.querySelector(".comment-editor")) return;
+    anchor.hidden = true;
+    const wrap = document.createElement("div");
+    wrap.className = "comment-editor";
+    const area = document.createElement("textarea");
+    area.maxLength = maxComment;
+    area.value = value;
+    const actions = document.createElement("div");
+    actions.className = "comment-manage";
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "comment-button";
+    save.textContent = "ذخیرهٔ ویرایش";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "comment-mini";
+    cancel.textContent = "انصراف";
+    const note = document.createElement("span");
+    note.className = "reply-status";
+    cancel.addEventListener("click", () => {
+      wrap.remove();
+      anchor.hidden = false;
+    });
+    save.addEventListener("click", async () => {
+      const text = area.value.trim();
+      if (!text) {
+        note.textContent = "متن ویرایش خالی است.";
+        return;
+      }
+      save.disabled = true;
+      note.textContent = "در حال ذخیره…";
+      try {
+        await onSave(text);
+        wrap.remove();
+        anchor.hidden = false;
+      } catch (error) {
+        save.disabled = false;
+        note.textContent = auth.messageFor(error);
+      }
+    });
+    actions.append(save, cancel);
+    wrap.append(area, actions, note);
+    anchor.after(wrap);
+    area.focus();
+  }
+
+  function replyRow(reply, number) {
     const row = document.createElement("div");
     row.className = "reply-item";
     const author = document.createElement("b");
     author.textContent = "@" + (reply.user && reply.user.login ? reply.user.login : "کاربر");
+    const parsed = splitEdited(reply.body);
     const text = document.createElement("div");
-    text.textContent = reply.body || "";
-    row.append(author, text);
+    text.textContent = parsed.text;
+    row.append(author);
+    if (parsed.edited) row.append(editedBadge());
+    row.append(text);
+    if (number && isMine(reply.created_at, reply.user && reply.user.login)) {
+      row.append(
+        manageRow(
+          () =>
+            startEditing(text, text.textContent, async (value) => {
+              const result = await auth.editReply(number, reply.id, value);
+              const saved = splitEdited(result.reply && result.reply.body ? result.reply.body : value);
+              text.textContent = saved.text;
+              if (!row.querySelector(".comment-edited")) row.insertBefore(editedBadge(), text);
+            }),
+          () =>
+            auth.deleteReply(number, reply.id).then(() => {
+              row.remove();
+            })
+        )
+      );
+    }
     return row;
   }
 
@@ -349,7 +483,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
         area.value = "";
         status.textContent = "پاسخ ثبت شد.";
         const wrap = card.querySelector("[data-replies]");
-        if (wrap && result.reply) wrap.appendChild(replyRow(result.reply));
+        if (wrap && result.reply) wrap.appendChild(replyRow(result.reply, number));
       } catch (error) {
         status.textContent = auth.messageFor(error);
       } finally {
@@ -385,9 +519,10 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
       new Date(issue.created_at)
     );
 
+    const parsed = splitEdited(issue.body);
     const body = document.createElement("div");
     body.className = "comment-body";
-    body.textContent = issue.body || "";
+    body.textContent = parsed.text;
 
     const toggle = document.createElement("button");
     toggle.type = "button";
@@ -407,7 +542,28 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
     replies.dataset.replies = "true";
 
     meta.append(author, date);
+    if (parsed.edited) meta.append(editedBadge());
     content.append(meta, body, toggle, replies);
+    if (isMine(issue.created_at, issue.user && issue.user.login)) {
+      content.insertBefore(
+        manageRow(
+          () =>
+            startEditing(body, body.textContent, async (value) => {
+              await auth.editComment(issue.number, value);
+              body.textContent = value;
+              if (!meta.querySelector(".comment-edited")) meta.append(editedBadge());
+            }),
+          async () => {
+            await auth.deleteComment(issue.number);
+            card.remove();
+            const left = list.querySelectorAll(".comment-item").length;
+            countEl.textContent = left ? fa(left) + " دیدگاه" : "۰ دیدگاه";
+            if (!left) showState("هنوز دیدگاهی ثبت نشده است. اولین نفری باشید که گفت‌وگو را آغاز می‌کند.");
+          }
+        ),
+        toggle
+      );
+    }
 
     if (issue.comments > 0) {
       const show = document.createElement("button");
@@ -420,7 +576,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
         try {
           const items = await auth.thread(issue.number);
           replies.replaceChildren();
-          items.forEach((reply) => replies.appendChild(replyRow(reply)));
+          items.forEach((reply) => replies.appendChild(replyRow(reply, issue.number)));
           show.remove();
         } catch (error) {
           show.textContent = auth.messageFor(error);

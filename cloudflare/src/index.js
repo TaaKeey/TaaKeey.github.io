@@ -13,6 +13,11 @@ const GITHUB_API = "https://api.github.com";
 const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
 const COMMENT_TITLE = "[دیدگاه سایت] نظر بازدیدکننده";
 const MAX_COMMENT_LENGTH = 500;
+// A visitor can change or remove their own words for a short while after
+// posting; after that the thread stays as it was written.
+const COMMENT_EDIT_WINDOW_MS = 15 * 60 * 1000;
+const EDITED_MARK = "‹ویرایش‌شده›";
+const DELETED_MARK = "‹این دیدگاه حذف شد›";
 const USER_AGENT = "takey-auth-worker";
 
 /* --------------------------------------------------------------- proposals */
@@ -159,6 +164,26 @@ function writerToken(request, cfg) {
   return bearerToken(request) || cfg.botToken || "";
 }
 
+const COMMENT_ID_PATTERN = /^[1-9][0-9]{0,19}$/;
+
+function withinEditWindow(createdAt) {
+  const time = Date.parse(String(createdAt || ""));
+  if (!Number.isFinite(time)) return false;
+  return Date.now() - time <= COMMENT_EDIT_WINDOW_MS;
+}
+
+/**
+ * Editing and deleting need a real identity: a guest comment is posted by the
+ * site's own account, so nobody can prove it is theirs afterwards.
+ */
+async function visitorIdentity(request) {
+  const token = bearerToken(request);
+  if (!token) return { error: "unauthorized" };
+  const { response, data } = await githubJson("/user", token);
+  if (!response.ok || !data || !data.login) return { error: "unauthorized" };
+  return { token, login: String(data.login) };
+}
+
 function cleanComment(value) {
   if (typeof value !== "string") return { error: "متن دیدگاه باید متن باشد." };
   const text = value.replace(/\r\n/g, "\n").trim();
@@ -292,6 +317,7 @@ function publicIssue(issue) {
     created_at: issue.created_at,
     html_url: issue.html_url,
     comments: issue.comments || 0,
+    edited: String(issue.body || "").includes(EDITED_MARK),
     user: issue.user
       ? {
           login: issue.user.login,
@@ -325,7 +351,9 @@ async function listComments(cfg) {
   if (!Array.isArray(issues)) return { error: true, status: 502 };
   return {
     comments: issues
-      .filter((issue) => !issue.pull_request && issue.title === COMMENT_TITLE)
+      // A closed thread was removed by its author; the page only shows live
+      // conversations.
+      .filter((issue) => !issue.pull_request && issue.title === COMMENT_TITLE && issue.state === "open")
       .map(publicIssue),
   };
 }
@@ -906,6 +934,151 @@ async function handleThreadGet(request, cfg, number) {
   });
 }
 
+/* --------------------------------------------------- editing comments */
+
+// A comment written on the site is an issue with the comment title; the visitor
+// who opened it is its author until GitHub hands the issue to somebody else.
+async function ownedCommentIssue(request, cfg, number) {
+  const who = await visitorIdentity(request);
+  if (who.error) return { error: "unauthorized", status: 401 };
+  const { response, data } = await githubJson(
+    repoPath(cfg) + "/issues/" + number,
+    who.token
+  );
+  if (response.status === 404) return { error: "issue_not_found", status: 404 };
+  if (!response.ok || !data) return { error: "github_error" };
+  if (data.title !== COMMENT_TITLE) return { error: "not_a_comment", status: 400 };
+  if (!data.user || String(data.user.login) !== who.login) {
+    return { error: "forbidden", status: 403 };
+  }
+  if (data.state !== "open") return { error: "comment_deleted", status: 410 };
+  if (!withinEditWindow(data.created_at)) return { error: "edit_window_closed", status: 403 };
+  return { who, issue: data };
+}
+
+async function handleCommentEdit(request, cfg, number) {
+  if (!ISSUE_NUMBER_PATTERN.test(number)) return fail("invalid_issue_number", 400);
+  if (!rateLimit(clientKey(request, "comment-edit"), 20, 60_000)) {
+    return fail("too_many_requests", 429);
+  }
+  const body = await readJson(request);
+  if (!body) return fail("invalid_json", 400);
+  const comment = cleanComment(body.body);
+  if (comment.error) return fail("invalid_body", 400);
+  const owned = await ownedCommentIssue(request, cfg, number);
+  if (owned.error) return fail(owned.error, owned.status || 502);
+
+  const { response, data } = await githubJson(
+    repoPath(cfg) + "/issues/" + number,
+    owned.who.token,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ body: comment.text + "\n\n" + EDITED_MARK }),
+    }
+  );
+  if (!response.ok || !data) return fail("github_error", 502);
+  return json({ comment: publicIssue(data) });
+}
+
+async function handleCommentDelete(request, cfg, number) {
+  if (!ISSUE_NUMBER_PATTERN.test(number)) return fail("invalid_issue_number", 400);
+  if (!rateLimit(clientKey(request, "comment-delete"), 20, 60_000)) {
+    return fail("too_many_requests", 429);
+  }
+  const owned = await ownedCommentIssue(request, cfg, number);
+  if (owned.error) return fail(owned.error, owned.status || 502);
+
+  // GitHub issues cannot be deleted by their author, so the text is replaced
+  // and the thread is closed; the public list only shows open threads.
+  const { response } = await githubJson(
+    repoPath(cfg) + "/issues/" + number,
+    owned.who.token,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ state: "closed", body: DELETED_MARK }),
+    }
+  );
+  if (!response.ok) return fail("github_error", 502);
+  return json({ deleted: true, number: Number(number) });
+}
+
+async function ownedReply(request, cfg, number, commentId) {
+  const who = await visitorIdentity(request);
+  if (who.error) return { error: "unauthorized", status: 401 };
+  const { response, data } = await githubJson(
+    repoPath(cfg) + "/issues/comments/" + commentId,
+    who.token
+  );
+  if (response.status === 404) return { error: "comment_not_found", status: 404 };
+  if (!response.ok || !data) return { error: "github_error" };
+  const issueNumber = String(data.issue_url || "").split("/").pop();
+  if (issueNumber !== String(number)) return { error: "comment_not_found", status: 404 };
+  if (!data.user || String(data.user.login) !== who.login) {
+    return { error: "forbidden", status: 403 };
+  }
+  if (!withinEditWindow(data.created_at)) return { error: "edit_window_closed", status: 403 };
+  return { who, reply: data };
+}
+
+async function handleReplyEdit(request, cfg, number, commentId) {
+  if (!ISSUE_NUMBER_PATTERN.test(number) || !COMMENT_ID_PATTERN.test(commentId)) {
+    return fail("invalid_issue_number", 400);
+  }
+  if (!rateLimit(clientKey(request, "reply-edit"), 20, 60_000)) {
+    return fail("too_many_requests", 429);
+  }
+  const body = await readJson(request);
+  if (!body) return fail("invalid_json", 400);
+  const comment = cleanComment(body.body);
+  if (comment.error) return fail("invalid_body", 400);
+  const owned = await ownedReply(request, cfg, number, commentId);
+  if (owned.error) return fail(owned.error, owned.status || 502);
+
+  const { response, data } = await githubJson(
+    repoPath(cfg) + "/issues/comments/" + commentId,
+    owned.who.token,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ body: comment.text + "\n\n" + EDITED_MARK }),
+    }
+  );
+  if (!response.ok || !data) return fail("github_error", 502);
+  return json({
+    reply: {
+      id: data.id,
+      body: data.body || "",
+      created_at: data.created_at,
+      html_url: data.html_url,
+      user: data.user
+        ? {
+            login: data.user.login,
+            avatar_url: data.user.avatar_url,
+            html_url: data.user.html_url,
+          }
+        : null,
+    },
+  });
+}
+
+async function handleReplyDelete(request, cfg, number, commentId) {
+  if (!ISSUE_NUMBER_PATTERN.test(number) || !COMMENT_ID_PATTERN.test(commentId)) {
+    return fail("invalid_issue_number", 400);
+  }
+  if (!rateLimit(clientKey(request, "reply-delete"), 20, 60_000)) {
+    return fail("too_many_requests", 429);
+  }
+  const owned = await ownedReply(request, cfg, number, commentId);
+  if (owned.error) return fail(owned.error, owned.status || 502);
+
+  const { response } = await githubJson(
+    repoPath(cfg) + "/issues/comments/" + commentId,
+    owned.who.token,
+    { method: "DELETE" }
+  );
+  if (!response.ok) return fail("github_error", 502);
+  return json({ deleted: true, id: Number(commentId) });
+}
+
 /* --------------------------------------------------------- roadmap issues */
 
 const ROADMAP_PREFIX = "[رودمپ]";
@@ -1245,6 +1418,16 @@ export default {
         response = await handleThreadGet(request, cfg, path.split("/").pop());
       } else if (/^\/api\/comments\/[^/]+\/replies$/.test(path) && method === "POST") {
         response = await handleReplyCreate(request, cfg, path.split("/")[3]);
+      } else if (/^\/api\/comments\/[^/]+\/edit$/.test(path) && method === "POST") {
+        response = await handleCommentEdit(request, cfg, path.split("/")[3]);
+      } else if (/^\/api\/comments\/[^/]+\/delete$/.test(path) && method === "POST") {
+        response = await handleCommentDelete(request, cfg, path.split("/")[3]);
+      } else if (/^\/api\/comments\/[^/]+\/replies\/[^/]+\/edit$/.test(path) && method === "POST") {
+        const parts = path.split("/");
+        response = await handleReplyEdit(request, cfg, parts[3], parts[5]);
+      } else if (/^\/api\/comments\/[^/]+\/replies\/[^/]+$/.test(path) && method === "DELETE") {
+        const parts = path.split("/");
+        response = await handleReplyDelete(request, cfg, parts[3], parts[5]);
       } else if (path === "/api/proposals" && method === "GET") {
         response = await handleProposalList(cfg);
       } else if (path === "/api/proposals" && method === "POST") {

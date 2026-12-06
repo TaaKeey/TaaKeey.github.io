@@ -501,6 +501,35 @@
     );
   }
 
+  // A visitor can change their own comment or reply for a short while; the
+  // Worker checks that the signed-in account is the author of that text.
+  async function editComment(number, text) {
+    return authorized("/api/comments/" + encodeURIComponent(number) + "/edit", {
+      method: "POST",
+      body: { body: text },
+    });
+  }
+
+  async function deleteComment(number) {
+    return authorized("/api/comments/" + encodeURIComponent(number) + "/delete", {
+      method: "POST",
+    });
+  }
+
+  async function editReply(number, id, text) {
+    return authorized(
+      "/api/comments/" + encodeURIComponent(number) + "/replies/" + encodeURIComponent(id) + "/edit",
+      { method: "POST", body: { body: text } }
+    );
+  }
+
+  async function deleteReply(number, id) {
+    return authorized(
+      "/api/comments/" + encodeURIComponent(number) + "/replies/" + encodeURIComponent(id),
+      { method: "DELETE" }
+    );
+  }
+
   /* -------------------------------------------------------------- drafts */
 
   function saveDraft(text) {
@@ -594,6 +623,10 @@
       state_mismatch: "درخواست ورود معتبر نبود؛ دوباره تلاش کنید.",
       too_many_requests: "درخواست‌ها زیاد شده‌اند؛ یک دقیقه بعد دوباره تلاش کنید.",
       forbidden: "حساب شما اجازه انجام این کار را ندارد.",
+      not_a_comment: "این مورد یک دیدگاه سایت نیست.",
+      comment_not_found: "این پاسخ پیدا نشد.",
+      comment_deleted: "این دیدگاه قبلاً حذف شده است.",
+      edit_window_closed: "مهلت ویرایش این نوشته گذشته است؛ می‌توانی در همان بحث دوباره بنویسی.",
       repository_not_found: "پایگاه دادهٔ سایت در دسترس نیست.",
       issues_disabled: "ثبت دیدگاه در سایت غیرفعال است.",
       validation_failed: "متن دیدگاه پذیرفته نشد؛ کوتاه‌تر بنویسید.",
@@ -625,6 +658,10 @@
     thread,
     postComment,
     postReply,
+    editComment,
+    deleteComment,
+    editReply,
+    deleteReply,
     guestWrites,
     saveDraft,
     loadDraft,
