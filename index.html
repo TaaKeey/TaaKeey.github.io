@@ -146,6 +146,10 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
 .auth-login{display:block;flex:1 1 auto;min-width:0;max-width:9em;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .auth-user .auth-btn{flex:none;white-space:nowrap}
 .star-permission-note{display:block;margin-top:6px;color:#f0c2b6}
+.support-block{padding:26px 0 2px}
+.support-inner{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.support-copy{margin:0;font-size:12px;color:var(--muted);max-width:620px}
+.support-status{margin:8px 0 0;font-size:12px;color:var(--muted);min-height:18px}
 @media(max-width:520px){.auth-slot{max-width:52vw}.auth-login{max-width:7em}}
 .reply-toggle{background:none;border:0;color:var(--gold);font:inherit;font-size:11px;cursor:pointer;padding:0;margin-top:8px}
 .reply-box{margin-top:10px;display:grid;gap:8px;grid-column:1/-1;min-width:0}
@@ -179,6 +183,13 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
 <section id="proposal"><div class="proposal"><div><div class="eyebrow">پیشنهاد اصلی</div><h2 class="heading">پول کشور،<br><span>با استاندارد طلا جایگزین شود.</span></h2><p class="intro">ریال کنار می‌رود و طلا واحد پول و معیار سنجش ارزش می‌شود؛ این جانشینی کامل و یک‌باره است، نه اصلاح تدریجی. حقوق، قیمت‌ها، پس‌انداز و معاملات با گرم طلا محاسبه می‌شوند؛ اما پرداخت‌ها همچنان با کارت و موبایل انجام می‌شوند. طلا قرار نیست در جیبمان باشد؛ حساب و پرداخت دیجیتال می‌ماند.</p><div class="featurelist"><div class="feature"><span class="check">✓</span><span>حساب بانکی با موجودی به گرم طلا</span></div><div class="feature"><span class="check">✓</span><span>پرداخت و انتقال دیجیتال مانند امروز</span></div><div class="feature"><span class="check">✓</span><span>پشتوانه واقعی و قابل حسابرسی</span></div><div class="feature"><span class="check">✓</span><span>قواعد روشن برای جلوگیری از خلق پول بدون پشتوانه</span></div></div></div>
 <div><div class="bankmock"><div class="mockhead"><span>◉ موبایل‌بانک</span><span>۹:۴۱</span></div><div class="mocktitle">حساب طلایی</div><div class="label">موجودی</div><div class="grams">۲٫۵۰۰ <span>گرم طلا</span></div><div class="goldpanel"><small>پشتوانه واقعی · حساب دیجیتال</small><b>۲٫۵۰۰ گرم · قابل انتقال</b></div><div class="tx"><b>تراکنش اخیر</b><br>خرید روزانه &nbsp; −۰٫۰۲ گرم</div></div><div class="mocknote">نمای مفهومی حساب طلایی؛ واحد رسمی حساب و مالیات طلا می‌شود و اپ واقعی نیست</div></div></div>
 <div class="cards"><div class="card"><span class="number">۰۱ · حقوق و پس‌انداز</span><h3>ارزش دسترنج</h3><p>حقوق و پس‌انداز بر مبنای وزن طلا محاسبه شود، نه با واحدی که قدرت خریدش پیوسته کم می‌شود.</p></div><div class="card"><span class="number">۰۲ · خرید و پرداخت</span><h3>زندگی با پرداخت دیجیتال</h3><p>قیمت‌ها با گرم طلا مشخص می‌شوند؛ خریدهای روزمره با موبایل، کارت و ابزارهای پرداخت دیجیتال.</p></div><div class="card"><span class="number">۰۳ · پشتوانه و قواعد</span><h3>پول با پشتوانه واقعی</h3><p>موجودی پرداختی باید واقعاً پشتوانه داشته باشد؛ با حسابرسی مستقل و قواعد قابل پیگیری.</p></div></div></section>
+<div class="wrap support-block" id="support">
+  <div class="support-inner">
+    <button class="star-support" id="support-button" type="button" aria-pressed="false" aria-label="حمایت از تا کی؟ با یک ستاره"><span class="star-icon" aria-hidden="true">★</span> <span id="support-label">حمایت از تا کی؟</span></button>
+    <p class="support-copy">حمایت با یک ستاره روی مخزن پروژه ثبت می‌شود؛ بعد از ورود خودکار ثبت می‌شود و لازم نیست کار دیگری بکنی.<span class="star-count" id="support-count"></span></p>
+  </div>
+  <p class="support-status" id="support-status" role="status" aria-live="polite"></p>
+</div>
 <div class="effects"><div class="eyebrow" style="color:#858a80">هدف‌های مورد انتظار · کوتاه و کم‌رنگ</div><h2 class="heading">چه چیزی می‌تواند تغییر کند؟</h2><p class="intro" style="font-size:13px">هدف، تغییر قواعد پول و فراهم کردن زمینه افزایش قدرت خرید است؛ نتایج به طراحی و اجرای نظام جدید و سیاست‌های مکمل بستگی دارد.</p><div class="effects-grid"><div class="effect"><h3>حفظ بهتر ارزش پس‌انداز</h3><p>محدودکردن کاهش ارزش ناشی از خلق پول بی‌پشتوانه.</p></div><div class="effect"><h3>انضباط و شفافیت</h3><p>پشتوانه قابل بررسی و قواعد روشن‌تر برای نظام پولی.</p></div><div class="effect"><h3>قدرت خرید و آینده</h3><p>هدف بلندمدت: افزایش توان خرید و امکان برنامه‌ریزی مالی.</p></div></div></div>
 <section id="movement"><div class="eyebrow">مسیر پیشنهادی مردم</div><h2 class="heading">تغییر از مردم شروع می‌شود</h2><p class="intro">اگر منتظر تصمیم خودکار دولت بمانیم، مطالبه‌ای شکل نمی‌گیرد. یک ایده زمانی قدرت می‌گیرد که مردم آن را بشناسند، درباره‌اش گفت‌وگو کنند و خواسته‌ای روشن و عمومی بسازند.</p><div class="movement">
 <div class="step"><div class="stepnum">۰۱</div><div><h3>آگاهی</h3><p>مسئله کاهش ارزش پول و پیشنهاد پول بر پایه طلا را بشناسیم؛ ساده و روشن برای دیگران توضیح دهیم.</p></div></div>
@@ -200,7 +211,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
 
   <form id="comment-form" class="comment-form">
     <label class="comment-label" for="comment-draft">دیدگاه شما</label>
-    <textarea id="comment-draft" name="comment" maxlength="500" required placeholder="نظر، پرسش یا نقدتان را بنویسید…" rows="5"></textarea>
+    <textarea id="comment-draft" name="comment" maxlength="500" required data-draft-scope="main" placeholder="نظر، پرسش یا نقدتان را بنویسید…" rows="5"></textarea>
     <div class="comment-form-footer">
       <span class="comment-hint">دیدگاه پس از انتشار عمومی است؛ اطلاعات محرمانه ننویسید.</span>
       <span class="comment-counter" id="comment-counter">۰ / ۵۰۰</span>
@@ -243,9 +254,18 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
   const statusEl = el("comment-form-status");
   const list = el("comment-list");
   const countEl = el("comments-count");
+  const supportButton = el("support-button");
+  const supportLabel = el("support-label");
+  const supportCount = el("support-count");
+  const supportStatus = el("support-status");
+  // The reply box a visitor opened right before signing in is reopened on the
+  // way back, with its own saved draft.
+  const OPEN_REPLY_KEY = "takey.reply.open.v1";
   const maxComment = Number(auth.config.maxComment) || 500;
   let session = auth.session();
   let working = false;
+  let starred = false;
+  let starBusy = false;
   // The Worker can sign writes itself, so a guest needs no sign-in.
   let guest = false;
 
@@ -259,10 +279,104 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
   }
 
   function signIn(returnTo) {
+    persistDrafts();
     auth.login(returnTo || location.pathname + "#comments").catch((error) => {
       setStatus(auth.messageFor(error), true);
     });
   }
+
+  // Before the page leaves for the sign-in screen, every open text box is
+  // written down, so nothing typed is lost during the round trip.
+  function persistDrafts() {
+    document.querySelectorAll("textarea[data-draft-scope]").forEach((area) => {
+      auth.saveDraft(area.value, area.getAttribute("data-draft-scope"));
+    });
+  }
+
+  function saveSupportStatus(message, isError) {
+    if (!supportStatus) return;
+    supportStatus.textContent = message || "";
+    supportStatus.style.color = isError ? "#f0c2b6" : "";
+  }
+
+  function renderSupport() {
+    if (!supportButton) return;
+    supportButton.setAttribute("aria-pressed", starred ? "true" : "false");
+    supportButton.setAttribute(
+      "aria-label",
+      starred ? "حمایت ثبت شده؛ برای برداشتن بزن" : "حمایت از تا کی؟ با یک ستاره"
+    );
+    supportButton.title = starred ? "حمایت ثبت شده؛ برای برداشتن بزن" : "";
+    if (supportLabel) supportLabel.textContent = starred ? "حمایت شد" : "حمایت از تا کی؟";
+  }
+
+  function showStarCount(total) {
+    const value = Number(total);
+    if (supportCount && Number.isFinite(value)) {
+      supportCount.textContent = " · ★ " + fa(value);
+    }
+  }
+
+  async function loadSupportCount() {
+    try {
+      showStarCount((await auth.repoInfo()).stargazers_count);
+    } catch (error) {
+      /* the count is decoration; the support button still works */
+    }
+  }
+
+  async function syncSupport() {
+    if (!session) {
+      starred = false;
+      renderSupport();
+      return;
+    }
+    try {
+      // This also stars the project when the account has not starred it yet.
+      const result = await auth.autoStar();
+      if (result && typeof result.starred === "boolean") starred = result.starred;
+      if (result && result.stargazers_count != null) showStarCount(result.stargazers_count);
+      if (result && result.allowed === false) {
+        saveSupportStatus("برای ثبت حمایت، یک بار خارج و دوباره وارد شو تا دسترسی‌ها به‌روز شوند.", false);
+      }
+    } catch (error) {
+      /* support is optional */
+    }
+    renderSupport();
+  }
+
+  if (supportButton) {
+    supportButton.addEventListener("click", async () => {
+      if (starBusy) return;
+      if (!session) {
+        saveSupportStatus("برای حمایت یک بار وارد شو؛ بعد از ورود خودکار ثبت می‌شود.", false);
+        signIn(location.pathname + "#support");
+        return;
+      }
+      starBusy = true;
+      supportButton.disabled = true;
+      try {
+        const result = await auth.setStar(!starred);
+        starred = Boolean(result && result.starred);
+        showStarCount(result && result.stargazers_count);
+        renderSupport();
+        saveSupportStatus(starred ? "حمایت ثبت شد؛ ممنون از همراهی." : "حمایت برداشته شد.", false);
+      } catch (error) {
+        saveSupportStatus(auth.messageFor(error), true);
+      } finally {
+        starBusy = false;
+        supportButton.disabled = false;
+      }
+    });
+  }
+
+  window.addEventListener("takey:star", (event) => {
+    const detail = (event && event.detail) || {};
+    if (!detail.starred) return;
+    starred = true;
+    showStarCount(detail.stargazers_count);
+    renderSupport();
+  });
 
   function renderAuth() {
     slot.replaceChildren();
@@ -285,7 +399,10 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
       out.addEventListener("click", () => {
         auth.logout();
         session = null;
+        starred = false;
         renderAuth();
+        renderSupport();
+        saveSupportStatus("");
         setStatus("از حساب خارج شدید.");
       });
       box.append(avatar, link, out);
@@ -366,7 +483,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
     return row;
   }
 
-  function startEditing(anchor, value, onSave) {
+  function startEditing(anchor, value, onSave, scope) {
     const parent = anchor.parentNode;
     if (!parent || parent.querySelector(".comment-editor")) return;
     anchor.hidden = true;
@@ -374,7 +491,12 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
     wrap.className = "comment-editor";
     const area = document.createElement("textarea");
     area.maxLength = maxComment;
-    area.value = value;
+    const saved = scope ? auth.loadDraft(scope) : "";
+    area.value = saved || value;
+    if (scope) {
+      area.dataset.draftScope = scope;
+      area.addEventListener("input", () => auth.saveDraft(area.value, scope));
+    }
     const actions = document.createElement("div");
     actions.className = "comment-manage";
     const save = document.createElement("button");
@@ -388,6 +510,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
     const note = document.createElement("span");
     note.className = "reply-status";
     cancel.addEventListener("click", () => {
+      if (scope) auth.clearDraft(scope);
       wrap.remove();
       anchor.hidden = false;
     });
@@ -401,6 +524,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
       note.textContent = "در حال ذخیره…";
       try {
         await onSave(text);
+        if (scope) auth.clearDraft(scope);
         wrap.remove();
         anchor.hidden = false;
       } catch (error) {
@@ -434,7 +558,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
               const saved = splitEdited(result.reply && result.reply.body ? result.reply.body : value);
               text.textContent = saved.text;
               if (!row.querySelector(".comment-edited")) row.insertBefore(editedBadge(), text);
-            }),
+            }, "edit-" + number + "-" + reply.id),
           () =>
             auth.deleteReply(number, reply.id).then(() => {
               row.remove();
@@ -451,6 +575,11 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
     const area = document.createElement("textarea");
     area.maxLength = maxComment;
     area.placeholder = "پاسخ شما به این دیدگاه…";
+    const scope = "reply-" + number;
+    const saved = auth.loadDraft(scope);
+    if (saved) area.value = saved;
+    area.dataset.draftScope = scope;
+    area.addEventListener("input", () => auth.saveDraft(area.value, scope));
     const send = document.createElement("button");
     send.type = "button";
     send.className = "comment-button";
@@ -464,6 +593,12 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
     }
     send.addEventListener("click", async () => {
       if (!session && !guest) {
+        persistDrafts();
+        try {
+          localStorage.setItem(OPEN_REPLY_KEY, String(number));
+        } catch (error) {
+          /* the draft alone is still kept */
+        }
         signIn(location.pathname + "#comments");
         return;
       }
@@ -480,6 +615,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
       status.textContent = "در حال ثبت…";
       try {
         const result = await auth.postReply(number, text);
+        auth.clearDraft(scope);
         area.value = "";
         status.textContent = "پاسخ ثبت شد.";
         const wrap = card.querySelector("[data-replies]");
@@ -497,6 +633,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
   function renderIssue(issue) {
     const card = document.createElement("article");
     card.className = "comment-item";
+    card.dataset.number = String(issue.number);
 
     const avatar = document.createElement("img");
     avatar.className = "comment-avatar";
@@ -552,7 +689,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
               await auth.editComment(issue.number, value);
               body.textContent = value;
               if (!meta.querySelector(".comment-edited")) meta.append(editedBadge());
-            }),
+            }, "edit-" + issue.number),
           async () => {
             await auth.deleteComment(issue.number);
             card.remove();
@@ -613,7 +750,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
 
   textarea.addEventListener("input", () => {
     updateCounter();
-    auth.saveDraft(textarea.value);
+    auth.saveDraft(textarea.value, "main");
   });
 
   form.addEventListener("submit", async (event) => {
@@ -629,7 +766,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
       return;
     }
     if (!session && !guest) {
-      auth.saveDraft(draft);
+      auth.saveDraft(draft, "main");
       setStatus("برای ثبت دیدگاه وارد شوید؛ متن شما ذخیره شد و بعد از ورود برمی‌گردد.", false);
       signIn(location.pathname + "#comments");
       return;
@@ -638,7 +775,7 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
     setStatus("در حال ثبت دیدگاه…", false);
     try {
       await auth.postComment(draft);
-      auth.clearDraft();
+      auth.clearDraft("main");
       textarea.value = "";
       updateCounter();
       setStatus(
@@ -655,8 +792,24 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
     }
   });
 
+  function openPendingReply() {
+    let target = "";
+    try {
+      target = localStorage.getItem(OPEN_REPLY_KEY) || "";
+      localStorage.removeItem(OPEN_REPLY_KEY);
+    } catch (error) {
+      return;
+    }
+    if (!target) return;
+    const number = String(Number(target) || "");
+    if (!number) return;
+    const card = list.querySelector('[data-number="' + number + '"]');
+    const toggle = card && card.querySelector(".reply-toggle");
+    if (toggle) toggle.click();
+  }
+
   (async () => {
-    const draft = auth.loadDraft();
+    const draft = auth.loadDraft("main");
     if (draft) textarea.value = draft;
     updateCounter();
     guest = await auth.guestWrites();
@@ -676,7 +829,13 @@ footer{padding:23px 0;color:#7f857a;font-size:11px;border-top:1px solid var(--li
       }
     }
     renderAuth();
-    loadComments();
+    renderSupport();
+    loadSupportCount();
+    if (session) {
+      syncSupport();
+      if (draft) setStatus("پیش‌نویس قبلی شما بازیابی شد؛ می‌توانید ثبت کنید.", false);
+    }
+    loadComments().then(openPendingReply);
   })();
 })();
 </script>

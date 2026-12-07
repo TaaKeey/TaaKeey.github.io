@@ -20,7 +20,11 @@
   const SESSION_KEY = "takey.auth.v1";
   const PENDING_KEY = "takey.auth.pending.v1";
   const RETURN_KEY = "takey.auth.return.v1";
-  const DRAFT_KEY = "takey.comment.draft.v1";
+  const DRAFT_KEY = "takey.comment.draft.v2";
+  const LEGACY_DRAFT_KEY = "takey.comment.draft.v1";
+  // The login of the account that already starred the project, so the site
+  // never stars twice and an unfollow stays undone.
+  const AUTO_STAR_KEY = "takey.star.done.v1";
   const REFRESH_MARGIN_MS = 60 * 1000;
   const PENDING_TTL_MS = 10 * 60 * 1000;
 
@@ -454,7 +458,90 @@
   }
 
   async function setStar(starred) {
-    return authorized("/api/star", { method: starred ? "PUT" : "DELETE" });
+    const result = await authorized("/api/star", {
+      method: starred ? "PUT" : "DELETE",
+    });
+    if (starred) rememberStar(sessionLogin());
+    return result;
+  }
+
+  // Starring the repository is how the site shows support, so a signed-in
+  // visitor stars it without pressing anything. It runs once per account and
+  // stays quiet when the account is not allowed to star.
+  let autoStarRun = null;
+
+  function sessionLogin() {
+    const current = readSession();
+    return current && current.user && current.user.login ? String(current.user.login) : "";
+  }
+
+  function rememberStar(login) {
+    if (!login) return;
+    try {
+      localStorage.setItem(AUTO_STAR_KEY, login);
+    } catch (error) {
+      /* ignore */
+    }
+  }
+
+  function starRemembered(login) {
+    try {
+      return Boolean(login) && localStorage.getItem(AUTO_STAR_KEY) === login;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function starEvent(detail) {
+    try {
+      window.dispatchEvent(new CustomEvent("takey:star", { detail }));
+    } catch (error) {
+      /* ignore */
+    }
+  }
+
+  function autoStar() {
+    if (autoStarRun) return autoStarRun;
+    autoStarRun = (async () => {
+      let current = await ensureSession();
+      if (!current) return null;
+      let user = current.user;
+      if (!user || !user.login) {
+        try {
+          user = await me();
+        } catch (error) {
+          return null;
+        }
+      }
+      const login = user && user.login ? String(user.login) : "";
+      if (!login) return null;
+      if (starRemembered(login)) return { starred: true, cached: true };
+
+      let status = null;
+      try {
+        status = await authorized("/api/star");
+      } catch (error) {
+        return null;
+      }
+      if (!status || status.starred) {
+        rememberStar(login);
+        return { starred: true, allowed: !status || status.allowed !== false };
+      }
+      if (status.allowed === false) {
+        return { starred: false, allowed: false, message: status.message || "" };
+      }
+      try {
+        const result = await authorized("/api/star", { method: "PUT" });
+        rememberStar(login);
+        starEvent({ starred: true, stargazers_count: result && result.stargazers_count });
+        return { starred: true, stargazers_count: result && result.stargazers_count };
+      } catch (error) {
+        return null;
+      }
+    })().finally(() => {
+      autoStarRun = null;
+    });
+    return autoStarRun;
   }
 
   async function repoInfo() {
@@ -532,25 +619,38 @@
 
   /* -------------------------------------------------------------- drafts */
 
-  function saveDraft(text) {
+  // Every text box on the site keeps its own draft, so the comment box, a
+  // reply box and an edit box never overwrite each other and text survives the
+  // round trip to the sign-in page.
+  function draftKey(scope) {
+    return scope && scope !== "main" ? DRAFT_KEY + ":" + scope : DRAFT_KEY;
+  }
+
+  function saveDraft(text, scope) {
     try {
-      localStorage.setItem(DRAFT_KEY, text);
+      localStorage.setItem(draftKey(scope), text);
     } catch (error) {
       /* ignore */
     }
   }
 
-  function loadDraft() {
+  function loadDraft(scope) {
     try {
-      return localStorage.getItem(DRAFT_KEY) || "";
+      const value = localStorage.getItem(draftKey(scope));
+      if (value) return value;
+      if (!scope || scope === "main") {
+        return localStorage.getItem(LEGACY_DRAFT_KEY) || "";
+      }
+      return "";
     } catch (error) {
       return "";
     }
   }
 
-  function clearDraft() {
+  function clearDraft(scope) {
     try {
-      localStorage.removeItem(DRAFT_KEY);
+      localStorage.removeItem(draftKey(scope));
+      if (!scope || scope === "main") localStorage.removeItem(LEGACY_DRAFT_KEY);
     } catch (error) {
       /* ignore */
     }
@@ -653,6 +753,7 @@
     ensureSession,
     starStatus,
     setStar,
+    autoStar,
     repoInfo,
     listComments,
     thread,
@@ -669,4 +770,12 @@
     takeReturnTo,
     messageFor,
   };
+
+  // Any page that loads with a session finishes the support automatically:
+  // signing in anywhere is enough, the visitor never has to press the button.
+  if (readSession()) {
+    Promise.resolve()
+      .then(() => autoStar())
+      .catch(() => {});
+  }
 })();
