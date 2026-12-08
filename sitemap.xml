@@ -25,6 +25,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://taakeey.github.io/instagram/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://taakeey.github.io/critique/</loc>
     <lastmod>2026-12-05</lastmod>
     <changefreq>weekly</changefreq>
